@@ -3,6 +3,16 @@ entries:
   sistatistics:
   - apiVersion: v2
     appVersion: 1.2.0
+    created: "2026-12-19T22:27:35Z"
+    description: Service for collecting SIGame games and packages statistics
+    digest: 168fcaea0adaaa4b84e17de35fd67bc0710ae9529b607ce0113230db3835fee3
+    name: sistatistics
+    type: application
+    urls:
+    - sistatistics-1.2.1.tgz
+    version: 1.2.1
+  - apiVersion: v2
+    appVersion: 1.2.0
     created: "2025-11-26T10:35:08.835354+01:00"
     description: Service for collecting SIGame games and packages statistics
     digest: a5d7f3d43285c59c0b2deadee9567bc7a8bf19e486630b7c6085a4dc2074f820
@@ -111,4 +121,4 @@ entries:
     urls:
     - sistatistics-1.0.0.tgz
     version: 1.0.0
-generated: "2025-11-26T10:35:08.6906033+01:00"
+generated: "2026-12-19T22:27:35Z"
