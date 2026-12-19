@@ -20,7 +20,7 @@ internal static class GamesEndpointDefinitions
         {
             var games = await gamesService.GetGamesByFilterAsync(statisticFilter, cancellationToken);
             return Results.Ok(new GamesResponse { Results = games });
-        });
+        }).CacheOutput("Statistics");
 
         // GET /api/v1/games/packages/info
         gamesGroup.MapGet("/packages/info", async (
@@ -51,7 +51,7 @@ internal static class GamesEndpointDefinitions
         {
             var gamesStatistic = await gamesService.GetGamesStatisticAsync(statisticFilter, cancellationToken);
             return Results.Ok(gamesStatistic);
-        });
+        }).CacheOutput("Statistics");
 
         // GET /api/v1/games/packages
         gamesGroup.MapGet("/packages", async (
@@ -63,7 +63,7 @@ internal static class GamesEndpointDefinitions
         {
             var packagesStatistic = await gamesService.GetPackagesStatisticAsync(new TopPackagesRequest(statisticFilter, source, fallbackSource), cancellationToken);
             return Results.Ok(packagesStatistic);
-        });
+        }).CacheOutput("Statistics");
 
         // GET /api/v1/games/packages/stats
         gamesGroup.MapGet("/packages/stats", async (
