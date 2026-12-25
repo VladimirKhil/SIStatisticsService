@@ -4,6 +4,104 @@ namespace SIStatisticsService.ComponentTests.Services;
 
 internal sealed class GamesServiceTests : TestsBase
 {
+    [Test]
+    public async Task GetGamesStatistic_AggregatesMatchingGamesAndHandlesEmptyResults()
+    {
+        var language = "en";
+        var now = DateTimeOffset.UtcNow.AddYears(10);
+        var filter = new StatisticFilter
+        {
+            From = now.AddMinutes(-1),
+            To = now.AddMinutes(1),
+            Platform = GamePlatforms.Local,
+            LanguageCode = language
+        };
+
+        var empty = await GamesService.GetGamesStatisticAsync(filter);
+        Assert.That(empty.GameCount, Is.Zero);
+        Assert.That(empty.TotalDuration, Is.EqualTo(TimeSpan.Zero));
+
+        var package = new PackageInfo($"Aggregate {language}", "", ["author"]);
+        await GamesService.AddGameResultAsync(new GameResultInfo(package, language)
+        {
+            Name = "first",
+            FinishTime = now,
+            Platform = GamePlatforms.Local,
+            Duration = TimeSpan.FromMinutes(10)
+        });
+        await GamesService.AddGameResultAsync(new GameResultInfo(package, language)
+        {
+            Name = "second",
+            FinishTime = now,
+            Platform = GamePlatforms.Local,
+            Duration = TimeSpan.FromMinutes(15)
+        });
+        await GamesService.AddGameResultAsync(new GameResultInfo(package, language)
+        {
+            Name = "different platform",
+            FinishTime = now,
+            Platform = GamePlatforms.GameServer,
+            Duration = TimeSpan.FromHours(1)
+        });
+
+        var statistic = await GamesService.GetGamesStatisticAsync(filter);
+        Assert.Multiple(() =>
+        {
+            Assert.That(statistic.GameCount, Is.EqualTo(2));
+            Assert.That(statistic.TotalDuration, Is.EqualTo(TimeSpan.FromMinutes(25)));
+        });
+    }
+
+    [Test]
+    public async Task GetGamesStatistic_ClampsDurationOverflow()
+    {
+        var now = DateTimeOffset.UtcNow.AddYears(20);
+        var package = new PackageInfo($"Overflow {Guid.NewGuid()}", "", ["author"]);
+        for (var i = 0; i < 2; i++)
+        {
+            await GamesService.AddGameResultAsync(new GameResultInfo(package, "en")
+            {
+                Name = $"game {i}",
+                FinishTime = now,
+                Platform = GamePlatforms.Local,
+                Duration = TimeSpan.FromDays(6_000_000)
+            });
+        }
+
+        var statistic = await GamesService.GetGamesStatisticAsync(new StatisticFilter
+        {
+            From = now.AddSeconds(-1),
+            To = now.AddSeconds(1),
+            Platform = GamePlatforms.Local,
+            LanguageCode = "en"
+        });
+
+        Assert.That(statistic.TotalDuration, Is.EqualTo(TimeSpan.MaxValue));
+    }
+
+    [Test]
+    public async Task GetGamesStatistic_PreservesNegativeDurationBehavior()
+    {
+        var now = DateTimeOffset.UtcNow.AddYears(30);
+        await GamesService.AddGameResultAsync(new GameResultInfo(new PackageInfo($"Negative {Guid.NewGuid()}", "", ["author"]), "en")
+        {
+            Name = "negative",
+            FinishTime = now,
+            Platform = GamePlatforms.Local,
+            Duration = TimeSpan.FromMinutes(-5)
+        });
+
+        var statistic = await GamesService.GetGamesStatisticAsync(new StatisticFilter
+        {
+            From = now.AddSeconds(-1),
+            To = now.AddSeconds(1),
+            Platform = GamePlatforms.Local,
+            LanguageCode = "en"
+        });
+
+        Assert.That(statistic.TotalDuration, Is.EqualTo(TimeSpan.FromMinutes(-5)));
+    }
+
     [TestCase(null)]
     [TestCase("en")]
     public async Task AddGameResultAsync_GetGame_Ok(string? languageCode)

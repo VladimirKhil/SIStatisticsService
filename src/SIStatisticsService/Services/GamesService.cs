@@ -137,19 +137,42 @@ public sealed class GamesService(
                 && g.FinishTime >= statisticFilter.From
                 && g.FinishTime <= statisticFilter.To
                 && (statisticFilter.LanguageCode == null || l != null && l.Code == statisticFilter.LanguageCode)
-            select new
-            {
-                g.Duration
-            };
+            select g;
 
-        var results = await query.ToArrayAsync(cancellationToken);
+        var result = await query
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Count = g.Count(),
+                Seconds = g.Sum(game => DurationSeconds(game.Duration)),
+                MinSeconds = g.Min(game => DurationSeconds(game.Duration))
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (result?.MinSeconds < 0)
+        {
+            // Preserve the existing ordered, saturating behavior for legacy negative durations.
+            var durations = await query.Select(game => game.Duration).ToArrayAsync(cancellationToken);
+            return new GamesStatistic
+            {
+                GameCount = durations.Length,
+                TotalDuration = durations.Aggregate(TimeSpan.Zero, TimeSpanHelper.AddTimeSpan)
+            };
+        }
+
+        var ticks = (result?.Seconds ?? 0) * TimeSpan.TicksPerSecond;
 
         return new GamesStatistic
         {
-            GameCount = results.Length,
-            TotalDuration = results.Select(r => r.Duration).Aggregate(TimeSpan.Zero, TimeSpanHelper.AddTimeSpan)
+            GameCount = result?.Count ?? 0,
+            TotalDuration = ticks >= TimeSpan.MaxValue.Ticks
+                ? TimeSpan.MaxValue
+                : TimeSpan.FromTicks(decimal.ToInt64(ticks))
         };
     }
+
+    [Sql.Expression("COALESCE(EXTRACT(EPOCH FROM {0}), 0)", ServerSideOnly = true)]
+    private static decimal DurationSeconds(TimeSpan duration) => throw new InvalidOperationException("SQL expression only.");
 
     public async Task<PackagesStatistic> GetPackagesStatisticAsync(
         TopPackagesRequest packagesRequest,
@@ -184,12 +207,17 @@ public sealed class GamesService(
         var maxCount = GetMaxItemCount(statisticFilter, _options.TopPackageCount);
         var packageStats = await packageStatsQuery.Take(maxCount).ToArrayAsync(cancellationToken);
 
+        if (packageStats.Length == 0)
+        {
+            return new PackagesStatistic { Packages = [] };
+        }
+
         // Then, get the package sources for the selected packages
         var packageIds = packageStats.Select(ps => ps.PackageId).ToArray();
         var packageSources = await (
             from ps in connection.PackageSources
             where packageIds.AsEnumerable().Contains(ps.PackageId)
-                && (sourceTypeId == null || fallbackSourceTypeId == null || ps.SourceTypeId == sourceTypeId || ps.SourceTypeId == fallbackSourceTypeId)
+                && (sourceTypeId == null || ps.SourceTypeId == sourceTypeId || ps.SourceTypeId == fallbackSourceTypeId)
             select new { ps.PackageId, ps.SourceTypeId, ps.Source }
         ).ToArrayAsync(cancellationToken);
 

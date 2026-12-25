@@ -49,6 +49,9 @@ static void ConfigureServices(IServiceCollection services, IConfiguration config
 
     services.AddTransient<IGamesService, GamesService>();
     services.AddTransient<IPackagesService, PackagesService>();
+    services.AddOutputCache(options => options.AddPolicy("Statistics", policy =>
+        policy.AddPolicy<StatisticsCachePolicy>().Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery("*"),
+        excludeDefaultPolicy: true));
 
     AddRateLimits(services, configuration);
     AddMetrics(services);
@@ -83,6 +86,7 @@ static void Configure(WebApplication app)
     ApplyMigrations(app);
 
     app.UseIpRateLimiting();
+    app.UseOutputCache();
 }
 
 static void AddRateLimits(IServiceCollection services, IConfiguration configuration)

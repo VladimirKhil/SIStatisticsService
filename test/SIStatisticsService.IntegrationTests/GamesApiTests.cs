@@ -6,6 +6,51 @@ namespace SIStatisticsService.IntegrationTests;
 internal sealed class GamesApiTests : TestsBase
 {
     [Test]
+    public async Task StatisticsEndpoints_CacheIdenticalRequestsAndVaryByParameters()
+    {
+        var language = "en";
+        var now = DateTimeOffset.UtcNow.AddYears(10).AddSeconds(Random.Shared.Next(1_000_000));
+        var filter = new StatisticFilter
+        {
+            From = now.AddMinutes(-1),
+            To = now.AddMinutes(1),
+            Platform = GamePlatforms.Local,
+            LanguageCode = language,
+            Count = 41
+        };
+        var request = new TopPackagesRequest(filter);
+
+        Assert.That((await SIStatisticsClient.GetLatestGamesInfoAsync(filter))!.Results, Is.Empty);
+        Assert.That((await SIStatisticsClient.GetLatestGamesStatisticAsync(filter))!.GameCount, Is.Zero);
+        Assert.That((await SIStatisticsClient.GetLatestTopPackagesAsync(request))!.Packages, Is.Empty);
+
+        await SIStatisticsClient.SendGameReportAsync(new GameReport
+        {
+            Info = new GameResultInfo(new PackageInfo($"Cache {language}", "hash", ["author"]), language)
+            {
+                Name = "cached game",
+                FinishTime = now,
+                Duration = TimeSpan.FromMinutes(5),
+                Platform = GamePlatforms.Local
+            }
+        });
+
+        Assert.That((await SIStatisticsClient.GetLatestGamesInfoAsync(filter))!.Results, Is.Empty);
+        Assert.That((await SIStatisticsClient.GetLatestGamesStatisticAsync(filter))!.GameCount, Is.Zero);
+        Assert.That((await SIStatisticsClient.GetLatestTopPackagesAsync(request))!.Packages, Is.Empty);
+        Assert.That((await SIStatisticsClient.GetLatestTopPackagesAsync(
+            new TopPackagesRequest(filter, new Uri("https://example.com"))))!.Packages, Has.Length.EqualTo(1));
+
+        filter.Count = 42;
+        Assert.That((await SIStatisticsClient.GetLatestGamesInfoAsync(filter))!.Results, Has.Length.EqualTo(1));
+        Assert.That((await SIStatisticsClient.GetLatestGamesStatisticAsync(filter))!.GameCount, Is.EqualTo(1));
+        Assert.That((await SIStatisticsClient.GetLatestTopPackagesAsync(request))!.Packages, Has.Length.EqualTo(1));
+
+        filter.LanguageCode = "EN";
+        Assert.That((await SIStatisticsClient.GetLatestGamesStatisticAsync(filter))!.GameCount, Is.Zero);
+    }
+
+    [Test]
     public void SendLocalGameStatistic_InvalidFinishTime_Fail()
     {
         var exception = Assert.ThrowsAsync<SIStatisticsClientException>(() => SIStatisticsClient.SendGameReportAsync(new GameReport
