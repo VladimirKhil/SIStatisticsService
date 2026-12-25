@@ -35,7 +35,7 @@ spec:
                   name: '{{ .Values.database.passwordKey }}'
                   key: '{{ .Values.database.passwordValue }}'
             - name: ConnectionStrings__SIStatistics
-              value: 'Host={{ .Values.database.host }};Username={{ .Values.database.user }};Password=$(DBPASSWORD);Database={{ .Values.database.name }}'
+              value: 'Host={{ .Values.database.host }};Username={{ .Values.database.user }};Password=$(DBPASSWORD);Database={{ .Values.database.name }};Maximum Pool Size={{ .Values.database.maxPoolSize }}'
             - name: SIStatistics__TopPackageCount
               value: '{{ .Values.options.topPackageCount }}'
             - name: SIStatistics__MaxResultCount
