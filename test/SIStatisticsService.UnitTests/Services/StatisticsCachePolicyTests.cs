@@ -36,6 +36,8 @@ internal sealed class StatisticsCachePolicyTests
             "/stats?platform=Local&from=2025-01-01T10:29:59Z&to=2025-01-01T12:30:00Z&count=1");
         var same = await client.GetFromJsonAsync<Response>(
             "/stats?platform=Local&from=2025-01-01T12:10:00%2B02:00&to=2025-01-01T12:45:00Z&count=1");
+        var noOffsets = await client.GetFromJsonAsync<Response>(
+            "/stats?platform=Local&from=2025-01-01T10:10:00&to=2025-01-01T12:45:00&count=1");
         var differentHour = await client.GetFromJsonAsync<Response>(
             "/stats?platform=Local&from=2025-01-01T10:30:00Z&to=2025-01-01T12:45:00Z&count=1");
         var differentEndHour = await client.GetFromJsonAsync<Response>(
@@ -55,6 +57,7 @@ internal sealed class StatisticsCachePolicyTests
             Assert.That(first!.From, Is.EqualTo(DateTimeOffset.Parse("2025-01-01T10:00:00Z")));
             Assert.That(first.To, Is.EqualTo(DateTimeOffset.Parse("2025-01-01T13:00:00Z")));
             Assert.That(same, Is.EqualTo(first));
+            Assert.That(noOffsets, Is.EqualTo(first));
             Assert.That(differentHour!.From, Is.EqualTo(DateTimeOffset.Parse("2025-01-01T11:00:00Z")));
             Assert.That(differentHour.Call, Is.Not.EqualTo(first.Call));
             Assert.That(differentEndHour!.To, Is.EqualTo(DateTimeOffset.Parse("2025-01-01T12:00:00Z")));

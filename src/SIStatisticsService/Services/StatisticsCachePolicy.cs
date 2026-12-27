@@ -37,7 +37,8 @@ internal sealed class StatisticsCachePolicy : IOutputCachePolicy
         var value = defaultValue;
         if (query.TryGetValue(key, out var values)
             && (values.Count != 1
-                || !DateTimeOffset.TryParse(values[0], CultureInfo.InvariantCulture, DateTimeStyles.None, out value)))
+                || !DateTimeOffset.TryParse(values[0], CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AllowWhiteSpaces, out value)))
         {
             return false;
         }

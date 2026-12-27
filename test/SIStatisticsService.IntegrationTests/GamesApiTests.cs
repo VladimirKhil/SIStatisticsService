@@ -192,6 +192,7 @@ internal sealed class GamesApiTests : TestsBase
                 From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromHours(1)),
                 To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
                 Platform = GamePlatforms.Local,
+                Count = CacheBustingResultCount(),
             });
 
         Assert.That(gamesInfo, Is.Not.Null);
@@ -312,9 +313,10 @@ internal sealed class GamesApiTests : TestsBase
         var gamesInfo = await SIStatisticsClient.GetLatestGamesInfoAsync(
             new StatisticFilter
             {
-                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromMinutes(5)),
-                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromMinutes(5)),
+                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromHours(1)),
+                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
                 Platform = GamePlatforms.Local,
+                Count = CacheBustingResultCount(),
             });
 
         Assert.That(gamesInfo, Is.Not.Null);
@@ -448,9 +450,10 @@ internal sealed class GamesApiTests : TestsBase
         var gamesInfo = await SIStatisticsClient.GetLatestGamesInfoAsync(
             new StatisticFilter
             {
-                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromMinutes(5)),
-                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromMinutes(5)),
+                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromHours(1)),
+                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
                 Platform = GamePlatforms.Local,
+                Count = CacheBustingResultCount(),
             });
 
         Assert.That(gamesInfo, Is.Not.Null);
@@ -567,9 +570,10 @@ internal sealed class GamesApiTests : TestsBase
         var gamesInfo = await SIStatisticsClient.GetLatestGamesInfoAsync(
             new StatisticFilter
             {
-                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromMinutes(5)),
-                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromMinutes(5)),
+                From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromHours(1)),
+                To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
                 Platform = GamePlatforms.Local,
+                Count = CacheBustingResultCount(),
             });
 
         Assert.That(gamesInfo, Is.Not.Null);
@@ -683,6 +687,8 @@ internal sealed class GamesApiTests : TestsBase
             Assert.That(retrievedStats.QuestionStats, Contains.Key("comma_author_question"));
         });
     }
+
+    private static int CacheBustingResultCount() => Random.Shared.Next(1_000_000, int.MaxValue);
 
     private Task AddPackageGamesAsync(string packageName, string? languageCode = null)
     {
@@ -806,7 +812,7 @@ internal sealed class GamesApiTests : TestsBase
         var statistics = await SIStatisticsClient.GetLatestGamesInfoAsync(new StatisticFilter
         {
             From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromHours(1)),
-            To = DateTimeOffset.UtcNow,
+            To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
             Platform = GamePlatforms.Local,
             Count = 1
         });
@@ -824,7 +830,7 @@ internal sealed class GamesApiTests : TestsBase
         var statistics = await SIStatisticsClient.GetLatestGamesInfoAsync(new StatisticFilter
         {
             From = DateTimeOffset.UtcNow.Subtract(TimeSpan.FromDays(1)),
-            To = DateTimeOffset.UtcNow,
+            To = DateTimeOffset.UtcNow.Add(TimeSpan.FromHours(1)),
             Platform = GamePlatforms.Local,
             Count = 1,
             LanguageCode = languageCode
