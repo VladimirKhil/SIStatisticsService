@@ -4,7 +4,7 @@ Service for collecting SIGame games and packages statistics.
 
 Service accepts game and package info. It returns information about latest finished games and overall game statistic for some platform and language.
 
-The games results, games statistics, and top packages GET endpoints cache successful responses in memory for 10 minutes per request URL and query parameters. New reports may therefore take up to 10 minutes to appear; caches are local to each service instance.
+The games results, games statistics, and top packages GET endpoints round `from` and `to` to the nearest UTC hour (half hours round up) for both filtering and caching, including when either value is omitted. Other query parameters still distinguish cache entries. Successful responses are cached in memory for 10 minutes, so new reports may take up to 10 minutes to appear; caches are local to each service instance.
 
 # Build
 

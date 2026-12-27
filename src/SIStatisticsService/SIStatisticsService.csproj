@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SIStatisticsService.UnitTests" />
     <ProjectReference Include="..\SIStatisticsService.Contract\SIStatisticsService.Contract.csproj" />
     <ProjectReference Include="..\SIStatisticsService.Database\SIStatisticsService.Database.csproj" />
   </ItemGroup>

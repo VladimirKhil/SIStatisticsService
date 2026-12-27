@@ -12,8 +12,8 @@ internal sealed class GamesApiTests : TestsBase
         var now = DateTimeOffset.UtcNow.AddYears(10).AddSeconds(Random.Shared.Next(1_000_000));
         var filter = new StatisticFilter
         {
-            From = now.AddMinutes(-1),
-            To = now.AddMinutes(1),
+            From = now.AddHours(-1),
+            To = now.AddHours(1),
             Platform = GamePlatforms.Local,
             LanguageCode = language,
             Count = 41
